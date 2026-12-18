@@ -1,0 +1,221 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isVerifiedUser() && request.auth.uid == uid;
+    }
+
+    // Validation Blueprints
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'energyLevel', 'dailyAnchorLimit', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'energyLevel', 'dailyAnchorLimit', 'createdAt', 'updatedAt'])
+        && data.uid == request.auth.uid
+        && data.uid == userId
+        && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+        && data.energyLevel in ['fumes', 'steady', 'energized']
+        && data.dailyAnchorLimit is int && data.dailyAnchorLimit >= 1 && data.dailyAnchorLimit <= 5
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTaskItem(data) {
+      return data.keys().hasAll(['ownerId', 'title', 'domain', 'method', 'kind', 'status', 'isTopThree', 'estimatedMinutes', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'title', 'domain', 'method', 'kind', 'status', 'isTopThree', 'estimatedMinutes', 'aiReasoning', 'autopilotChoice', 'createdAt', 'updatedAt'])
+        && data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 240
+        && data.domain in ['work', 'family', 'self']
+        && data.method in ['do-first', 'two-minute', 'batch', 'autopilot', 'drop-guilt-free']
+        && data.kind in ['task', 'decision']
+        && data.status in ['active', 'autopiloted', 'done', 'released']
+        && data.isTopThree is bool
+        && data.estimatedMinutes is int && data.estimatedMinutes >= 1 && data.estimatedMinutes <= 480
+        && (!data.keys().hasAny(['aiReasoning']) || (data.aiReasoning is string && data.aiReasoning.size() <= 500))
+        && (!data.keys().hasAny(['autopilotChoice']) || (data.autopilotChoice is string && data.autopilotChoice.size() <= 300))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAutopilotRule(data) {
+      return data.keys().hasAll(['ownerId', 'triggerCondition', 'defaultDecision', 'category', 'enabled', 'timesSavedCount', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'triggerCondition', 'defaultDecision', 'category', 'enabled', 'timesSavedCount', 'createdAt', 'updatedAt'])
+        && data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && data.triggerCondition is string && data.triggerCondition.size() >= 1 && data.triggerCondition.size() <= 200
+        && data.defaultDecision is string && data.defaultDecision.size() >= 1 && data.defaultDecision.size() <= 240
+        && data.category in ['meals', 'kids', 'work', 'evening', 'admin']
+        && data.enabled is bool
+        && data.timesSavedCount is int && data.timesSavedCount >= 0 && data.timesSavedCount <= 100000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBookHighlight(data) {
+      return data.keys().hasAll(['ownerId', 'bookId', 'chapterId', 'paragraphIndex', 'selectedText', 'color', 'note', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'bookId', 'chapterId', 'paragraphIndex', 'selectedText', 'color', 'note', 'convertedTaskId', 'createdAt', 'updatedAt'])
+        && data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && isValidId(data.bookId) && data.bookId.size() <= 80
+        && isValidId(data.chapterId) && data.chapterId.size() <= 80
+        && data.paragraphIndex is int && data.paragraphIndex >= 0 && data.paragraphIndex <= 500
+        && data.selectedText is string && data.selectedText.size() >= 1 && data.selectedText.size() <= 1200
+        && data.color in ['sunshine', 'mint', 'sky']
+        && data.note is string && data.note.size() <= 1000
+        && (!data.keys().hasAny(['convertedTaskId']) || (data.convertedTaskId is string && data.convertedTaskId.size() <= 128))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSavedQuote(data) {
+      return data.keys().hasAll(['ownerId', 'quoteText', 'author', 'theme', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'quoteText', 'author', 'theme', 'createdAt'])
+        && data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && data.quoteText is string && data.quoteText.size() >= 1 && data.quoteText.size() <= 500
+        && data.author is string && data.author.size() >= 1 && data.author.size() <= 120
+        && data.theme is string && data.theme.size() >= 1 && data.theme.size() <= 60
+        && data.createdAt is timestamp;
+    }
+
+    // /users/{userId}
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'energyLevel', 'dailyAnchorLimit', 'updatedAt']);
+      allow delete: if isValidId(userId) && isOwner(userId);
+    }
+
+    // /tasks/{taskId}
+    match /tasks/{taskId} {
+      allow get: if isValidId(taskId) && isVerifiedUser() && existing().ownerId == request.auth.uid;
+      allow list: if isVerifiedUser() && resource.data.ownerId == request.auth.uid;
+      allow create: if isValidId(taskId)
+        && isVerifiedUser()
+        && isValidTaskItem(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(taskId)
+        && isVerifiedUser()
+        && existing().ownerId == request.auth.uid
+        && isValidTaskItem(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Update status or Top 3 anchor toggle
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'isTopThree', 'updatedAt'])
+          ||
+          // Action: Edit task details or method
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'domain', 'method', 'kind', 'estimatedMinutes', 'aiReasoning', 'autopilotChoice', 'status', 'isTopThree', 'updatedAt'])
+        );
+      allow delete: if isValidId(taskId) && isVerifiedUser() && existing().ownerId == request.auth.uid;
+    }
+
+    // /autopilotRules/{ruleId}
+    match /autopilotRules/{ruleId} {
+      allow get: if isValidId(ruleId) && isVerifiedUser() && existing().ownerId == request.auth.uid;
+      allow list: if isVerifiedUser() && resource.data.ownerId == request.auth.uid;
+      allow create: if isValidId(ruleId)
+        && isVerifiedUser()
+        && isValidAutopilotRule(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(ruleId)
+        && isVerifiedUser()
+        && existing().ownerId == request.auth.uid
+        && isValidAutopilotRule(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Toggle enabled or record a saved decision
+          incoming().diff(existing()).affectedKeys().hasOnly(['enabled', 'timesSavedCount', 'updatedAt'])
+          ||
+          // Action: Edit rule copy
+          incoming().diff(existing()).affectedKeys().hasOnly(['triggerCondition', 'defaultDecision', 'category', 'enabled', 'updatedAt'])
+        );
+      allow delete: if isValidId(ruleId) && isVerifiedUser() && existing().ownerId == request.auth.uid;
+    }
+
+    // /highlights/{highlightId}
+    match /highlights/{highlightId} {
+      allow get: if isValidId(highlightId) && isVerifiedUser() && existing().ownerId == request.auth.uid;
+      allow list: if isVerifiedUser() && resource.data.ownerId == request.auth.uid;
+      allow create: if isValidId(highlightId)
+        && isVerifiedUser()
+        && isValidBookHighlight(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(highlightId)
+        && isVerifiedUser()
+        && existing().ownerId == request.auth.uid
+        && isValidBookHighlight(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().bookId == existing().bookId
+        && incoming().chapterId == existing().chapterId
+        && incoming().paragraphIndex == existing().paragraphIndex
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Edit highlight color or personal note
+          incoming().diff(existing()).affectedKeys().hasOnly(['color', 'note', 'updatedAt'])
+          ||
+          // Action: Link converted task
+          incoming().diff(existing()).affectedKeys().hasOnly(['convertedTaskId', 'updatedAt'])
+        );
+      allow delete: if isValidId(highlightId) && isVerifiedUser() && existing().ownerId == request.auth.uid;
+    }
+
+    // /savedQuotes/{quoteId}
+    match /savedQuotes/{quoteId} {
+      allow get: if isValidId(quoteId) && isVerifiedUser() && existing().ownerId == request.auth.uid;
+      allow list: if isVerifiedUser() && resource.data.ownerId == request.auth.uid;
+      allow create: if isValidId(quoteId)
+        && isVerifiedUser()
+        && isValidSavedQuote(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(quoteId) && isVerifiedUser() && existing().ownerId == request.auth.uid;
+    }
+  }
+}

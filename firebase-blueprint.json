@@ -1,0 +1,246 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Preferences and non-PII workspace profile for a Buoyant user.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "energyLevel": {
+          "type": "string",
+          "enum": ["fumes", "steady", "energized"]
+        },
+        "dailyAnchorLimit": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "energyLevel", "dailyAnchorLimit", "createdAt", "updatedAt"]
+    },
+    "TaskItem": {
+      "title": "TaskItem",
+      "description": "A prioritized task or low-priority decision managed in Buoyant.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "domain": {
+          "type": "string",
+          "enum": ["work", "family", "self"]
+        },
+        "method": {
+          "type": "string",
+          "enum": ["do-first", "two-minute", "batch", "autopilot", "drop-guilt-free"]
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["task", "decision"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "autopiloted", "done", "released"]
+        },
+        "isTopThree": {
+          "type": "boolean"
+        },
+        "estimatedMinutes": {
+          "type": "integer"
+        },
+        "aiReasoning": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "autopilotChoice": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "title", "domain", "method", "kind", "status", "isTopThree", "estimatedMinutes", "createdAt", "updatedAt"]
+    },
+    "AutopilotRule": {
+      "title": "AutopilotRule",
+      "description": "A science-backed If-Then implementation intention that automates recurring low-priority decisions.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "triggerCondition": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "defaultDecision": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "category": {
+          "type": "string",
+          "enum": ["meals", "kids", "work", "evening", "admin"]
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "timesSavedCount": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "triggerCondition", "defaultDecision", "category", "enabled", "timesSavedCount", "createdAt", "updatedAt"]
+    },
+    "BookHighlight": {
+      "title": "BookHighlight",
+      "description": "An interactive e-book highlight passage and personal reflection note.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "bookId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "chapterId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "paragraphIndex": {
+          "type": "integer"
+        },
+        "selectedText": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1200
+        },
+        "color": {
+          "type": "string",
+          "enum": ["sunshine", "mint", "sky"]
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "convertedTaskId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "bookId", "chapterId", "paragraphIndex", "selectedText", "color", "note", "createdAt", "updatedAt"]
+    },
+    "SavedQuote": {
+      "title": "SavedQuote",
+      "description": "A user-pinned daily motivational quote for guilt-free encouragement.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "quoteText": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "author": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "theme": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "quoteText", "author", "theme", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-only workspace preferences and energy profile."
+    },
+    "/tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/TaskItem" },
+      "description": "User tasks and auto-piloted low-priority decisions."
+    },
+    "/autopilotRules/{ruleId}": {
+      "schema": { "$ref": "#/entities/AutopilotRule" },
+      "description": "Personal If-Then decision autopilot rules."
+    },
+    "/highlights/{highlightId}": {
+      "schema": { "$ref": "#/entities/BookHighlight" },
+      "description": "Interactive e-book highlights and personal study notes."
+    },
+    "/savedQuotes/{quoteId}": {
+      "schema": { "$ref": "#/entities/SavedQuote" },
+      "description": "Saved motivational quotes."
+    }
+  }
+}
